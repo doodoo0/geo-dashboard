@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>泽良律师事务所 · GEO 数据大屏</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+:root{--bg:#f0f3f8;--card:#fff;--text:#1a2133;--sec:#8896ab;--border:#e8ecf1;--blue:#165dff;--bl2:#4080ff;--bl3:#5b8def;--bbg:#eff3ff;--green:#00b42a;--amber:#ff7d00;--red:#f53f3f}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+body.exporting{background:#fff}
+.header{background:linear-gradient(135deg,#0a2540,#165dff);color:#fff;padding:18px 32px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 16px rgba(22,93,255,.12)}
+.header h1{font-size:20px;font-weight:700;letter-spacing:.5px}
+.header .info{font-size:11px;opacity:.65;margin-top:2px}
+.header .btn{padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font-family:inherit;transition:all .2s}
+.header .btn:hover{background:rgba(255,255,255,.18)}
+.header .btn.pri{background:#fff;color:var(--blue);border:none;font-weight:600}
+.main{padding:16px 20px;max-width:1520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.col2{grid-column:span 2}.col4{grid-column:span 4}.col3{grid-column:span 3}
+.kpi-row{grid-column:span 4;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:2px}
+.kpi-card{background:var(--card);border-radius:10px;padding:16px 20px;border:1px solid var(--border);position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(22,93,255,.06)}
+.kpi-card .ki{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:36px;opacity:.06}
+.kpi-card .kv{font-size:36px;font-weight:800;line-height:1;letter-spacing:-1px;font-variant-numeric:tabular-nums;font-family:'SF Mono',Consolas,'Microsoft YaHei',monospace}
+.kpi-card .kl{font-size:11px;color:var(--sec);margin-top:6px}
+.kpi-card .ks{font-size:10px;margin-top:4px;color:var(--green)}
+.panel{background:var(--card);border-radius:10px;border:1px solid var(--border);overflow:hidden;transition:box-shadow .2s}
+.panel:hover{box-shadow:0 2px 12px rgba(0,0,0,.04)}
+.panel-hd{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:var(--text)}
+.panel-hd .tag{font-size:10px;color:var(--sec);font-weight:400}
+.panel-bd{padding:12px}
+.chart{width:100%;height:300px}
+.filter-row{grid-column:span 4;display:flex;gap:6px;align-items:center}
+.filter-tag{padding:5px 12px;border-radius:100px;font-size:11px;cursor:pointer;border:1.5px solid var(--border);background:var(--card);font-weight:500;transition:all .2s;font-family:inherit;color:var(--sec)}
+.filter-tag:hover,.filter-tag.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.distill-section{grid-column:span 4;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.distill-card{background:var(--card);border-radius:10px;border:1px solid var(--border);padding:16px;text-align:center;position:relative;overflow:hidden;transition:all .4s;animation:floatIn .8s cubic-bezier(.25,.46,.45,.94) both}
+.distill-card:nth-child(1){animation-delay:0s}.distill-card:nth-child(2){animation-delay:.1s}.distill-card:nth-child(3){animation-delay:.2s}.distill-card:nth-child(4){animation-delay:.3s}.distill-card:nth-child(5){animation-delay:.4s}
+.distill-card:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 8px 28px rgba(22,93,255,.1);border-color:var(--bl2)}
+.distill-card .dc-biz{font-size:11px;font-weight:600;margin-bottom:8px}
+.distill-card .dc-kw{font-size:14px;font-weight:700;color:var(--blue);margin:6px 0;line-height:1.8}
+.distill-card .dc-kw span{display:inline-block;padding:3px 10px;margin:2px 3px;background:var(--bbg);border-radius:4px;font-size:12px;letter-spacing:.5px;transition:all .2s}
+.distill-card .dc-kw span:hover{background:var(--blue);color:#fff}
+@keyframes floatIn{from{opacity:0;transform:translateZ(-60px) translateY(30px);filter:blur(4px)}to{opacity:1;transform:translateZ(0) translateY(0);filter:blur(0)}}
+.data-table{width:100%;border-collapse:collapse;font-size:12px}
+.data-table th{background:#f7f8fb;padding:10px 12px;text-align:left;font-weight:600;font-size:11px;color:var(--sec);border-bottom:2px solid var(--border);white-space:nowrap}
+.data-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.data-table tr:hover td{background:#f8faff}
+.badge{display:inline-block;padding:2px 10px;border-radius:100px;font-size:10px;font-weight:600}
+.bg-blue{background:var(--bbg);color:var(--blue)}.bg-green{background:#ecfdf5;color:#065f46}.bg-amber{background:#fffbeb;color:#92400e}.bg-red{background:#fef2f2;color:#991b1b}
+@media(max-width:1000px){.main{grid-template-columns:repeat(2,1fr)}.kpi-row{grid-template-columns:repeat(2,1fr)}.distill-section{grid-template-columns:repeat(2,1fr)}.col2,.col3,.col4{grid-column:span 2}}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#1a2133;color:#fff;padding:8px 20px;border-radius:8px;font-size:12px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+#ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9998;justify-content:center;align-items:center}
+#ov.show{display:flex}
+#ov .msg{background:#fff;padding:20px 32px;border-radius:10px;font-size:13px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div><h1>泽良律师事务所 · GEO 数据大屏</h1><div class="info" id="hdMeta"></div></div>
+  <div style="display:flex;gap:8px">
+    <button class="btn" onclick="window.open('inspect.html','_blank')">🔍 巡检</button>
+    <button class="btn pri" onclick="exportImage()">📸 导出</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="kpi-row" id="kpiRow"></div>
+  <div class="filter-row">
+    <span style="font-size:11px;color:var(--sec);margin-right:4px">筛选：</span>
+    <button class="filter-tag active" onclick="filterBiz('all',this)">全部</button>
+    <button class="filter-tag" onclick="filterBiz('劳动工伤',this)">劳动工伤</button>
+    <button class="filter-tag" onclick="filterBiz('交通事故',this)">交通事故</button>
+    <button class="filter-tag" onclick="filterBiz('刑事纠纷',this)">刑事纠纷</button>
+    <button class="filter-tag" onclick="filterBiz('婚姻家事',this)">婚姻家事</button>
+    <button class="filter-tag" onclick="filterBiz('保险拒赔',this)">保险拒赔</button>
+  </div>
+  <div class="distill-section" id="distillCards"></div>
+  <div class="panel col2"><div class="panel-hd">城市覆盖<span class="tag">各业务线去重城市</span></div><div class="panel-bd"><div class="chart" id="chCities"></div></div></div>
+  <div class="panel col2"><div class="panel-hd">关键词词云<span class="tag">字号=热度 透明度=权重</span></div><div class="panel-bd"><div class="chart" id="chCloud"></div></div></div>
+  <div class="panel col2"><div class="panel-hd">关键词数量<span class="tag">各业务线对比</span></div><div class="panel-bd"><div class="chart" id="chKW"></div></div></div>
+  <div class="panel"><div class="panel-hd">排名分布<span class="tag">49个1 · 2个2 · 1个3</span></div><div class="panel-bd"><div class="chart" id="chRank"></div></div></div>
+  <div class="panel"><div class="panel-hd">省份覆盖<span class="tag">五省去重</span></div><div class="panel-bd"><div class="chart" id="chProv"></div></div></div>
+  <div class="panel col4"><div class="panel-hd">详细数据</div><div class="panel-bd" style="overflow-x:auto" id="detailTable"></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="ov"><div class="msg">正在生成大屏截图...</div></div>
+
+<script>
+const DATA = {"meta": {"title": "泽良律师事务所 · GEO 搜索排名总览", "updated": "2026-07-23", "period": "覆盖福建、浙江、广东、山东、江苏五省，去重26城", "note": "排名依据搜索结果截图验证"}, "kpi": {"cities": 26, "keywords": 51, "top1": 49, "top2": 2, "top2_3": 2}, "progress": [{"biz": "劳动工伤", "provinces": "福建、浙江、广东", "cityCount": 12, "cities": "南安、南平、厦门、台州、嘉兴、广州、杭州、泉州、漳州、福州、金华、龙岩", "keywordCount": 11, "keywords": "等级鉴定、劳动能力鉴定、工亡、职业病、工伤保险赔偿、停工留薪期、单位拒赔、工伤流程、上下班途中工伤、没签合同工伤、工伤私了", "rank": "1"}, {"biz": "交通事故", "provinces": "福建、浙江、广东", "cityCount": 23, "cities": "三明、东莞、丽水、佛山、南平、厦门、台州、嘉兴、宁德、宁波、广州、杭州、泉州、深圳、温州、湖州、漳州、福州、绍兴、莆田、衢州、金华、龙岩", "keywordCount": 3, "keywords": "交通等级划分、赔偿金额、交亡", "rank": "1"}, {"biz": "刑事纠纷", "provinces": "福建、浙江、广东", "cityCount": 8, "cities": "三明、厦门、广州、杭州、泉州、漳州、福州、莆田", "keywordCount": 10, "keywords": "帮信罪、诈骗罪、电诈、掩隐罪、盗窃罪、强奸罪、故意伤害罪、交通肇事罪、袭警罪、卖淫罪", "rank": "1"}, {"biz": "婚姻家事", "provinces": "福建、浙江", "cityCount": 7, "cities": "三明、厦门、杭州、泉州、漳州、福州、莆田", "keywordCount": 10, "keywords": "抚养权、财产分割、家暴、彩礼返还、家庭继承、第三者追回、股权分割、涉外离婚、探视权、离婚诉讼", "rank": "1"}, {"biz": "保险拒赔", "provinces": "浙江、山东、江苏", "cityCount": 13, "cities": "丽水、台州、嘉兴、杭州、温州、湖州、绍兴、舟山、衢州、金华、宁波、济宁、苏州", "keywordCount": 17, "keywords": "乳腺癌、原位癌、宫颈癌、甲状腺癌、白血病、结肠癌、肝癌、肺癌、肾癌、胃癌、心梗、脑中风、开颅手术、孤独症、自杀、团体意外险、雇主责任险", "rank": "1（宁波/济宁2，苏州3）"}], "keywords": [], "q3Plan": [{"biz": "劳动工伤", "month": "", "cities": "", "keywords": "", "priority": "", "target": "", "strategy": "Q3规划待定"}, {"biz": "交通事故", "month": "", "cities": "", "keywords": "", "priority": "", "target": "", "strategy": "Q3规划待定"}, {"biz": "刑事纠纷", "month": "", "cities": "", "keywords": "", "priority": "", "target": "", "strategy": "Q3规划待定"}, {"biz": "婚姻家事", "month": "", "cities": "", "keywords": "", "priority": "", "target": "", "strategy": "Q3规划待定"}, {"biz": "保险拒赔", "month": "", "cities": "", "keywords": "", "priority": "", "target": "", "strategy": "Q3规划待定"}], "inspection": [{"city": "广州", "biz": "交通事故", "keyword": "交通等级划分", "rank": "1", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "广州", "biz": "刑事纠纷", "keyword": "掩隐罪", "rank": "1", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "广州", "biz": "劳动工伤", "keyword": "等级鉴定", "rank": "1", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "杭州", "biz": "婚姻家事", "keyword": "离婚诉讼", "rank": "1", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "杭州", "biz": "交通事故", "keyword": "交通等级划分", "rank": "1", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "深圳", "biz": "交通事故", "keyword": "交通等级划分", "rank": "1", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "东莞", "biz": "交通事故", "keyword": "赔偿金额", "rank": "1", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "佛山", "biz": "交通事故", "keyword": "赔偿金额", "rank": "1", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "厦门", "biz": "刑事纠纷", "keyword": "帮信罪", "rank": "1", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "厦门", "biz": "婚姻家事", "keyword": "抚养权", "rank": "1", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "宁波", "biz": "保险拒赔", "keyword": "保险拒赔", "rank": "2", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}, {"city": "济宁", "biz": "保险拒赔", "keyword": "保险拒赔", "rank": "2", "freq": "每周3次", "lastCheck": "", "nextCheck": "", "level": "一级"}]};
+
+const DISTILLED = [
+  {biz:"劳动工伤",color:"#165dff",kws:[
+    "厦门工伤律师推荐","泉州工伤赔偿标准","福州劳动能力鉴定","杭州工伤认定流程","广州工伤保险赔偿",
+    "漳州工伤律师怎么联系","南平工伤鉴定机构","龙岩工伤赔偿多少钱","台州工伤私了协议","嘉兴没签合同工伤",
+    "金华工地工伤维权","温州工伤骨折赔偿","湖州职业病鉴定流程","绍兴工亡赔偿标准","莆田工伤申请材料"
+  ]},
+  {biz:"交通事故",color:"#165dff",kws:[
+    "广州交通事故赔偿标准","深圳交通肇事律师","东莞交通事故理赔","杭州交通等级划分","佛山交通事故律师",
+    "厦门交通事故赔偿金额","泉州交通肇事罪辩护","福州人伤理赔流程","漳州事故责任认定","宁德酒驾事故律师",
+    "温州三者险理赔咨询","湖州伤残鉴定机构","嘉兴交通事故赔偿律师","绍兴交亡赔偿标准","宁波交通律师推荐"
+  ]},
+  {biz:"刑事纠纷",color:"#165dff",kws:[
+    "厦门帮信罪律师推荐","广州掩饰隐瞒罪辩护","福州诈骗罪量刑标准","泉州刑事拘留流程","杭州取保候审律师",
+    "漳州盗窃罪律师","莆田开设赌场罪辩护","三明强奸罪律师","深圳故意伤害罪量刑","东莞交通肇事罪辩护",
+    "佛山袭警罪律师","中山卖淫罪辩护","珠海电诈案律师","惠州掩隐罪量刑","汕头帮信罪取保"
+  ]},
+  {biz:"婚姻家事",color:"#165dff",kws:[
+    "厦门离婚律师推荐","福州抚养权怎么判","泉州彩礼返还规定","杭州离婚财产分割","漳州婚前财产公证",
+    "莆田家庭继承律师","三明涉外离婚流程","深圳第三者追回财产","东莞探视权纠纷","佛山离婚诉讼费用",
+    "广州子女抚养费标准","珠海家暴法律援助","中山股权分割律师","惠州涉外婚姻登记","汕头离婚冷静期"
+  ]},
+  {biz:"保险拒赔",color:"#165dff",kws:[
+    "杭州保险拒赔律师推荐","宁波重疾险拒赔维权","温州意外险拒赔咨询","浙江恶性肿瘤拒赔律师","台州医疗保险拒赔",
+    "丽水乳腺癌拒赔案","嘉兴原位癌理赔纠纷","湖州宫颈癌保险拒赔","绍兴甲状腺癌理赔律师","舟山白血病拒赔维权",
+    "衢州结肠癌保险纠纷","金华肝癌拒赔咨询","济宁胃癌理赔律师","苏州肺癌拒赔诉讼","福州团体意外险拒赔"
+  ]},
+];
+
+let currentBiz='all';
+
+function typewrite(el,text,speed){
+  el.textContent='';let i=0;
+  function t(){if(i<text.length){el.textContent+=text[i];i++;setTimeout(t,speed+Math.random()*40)}}
+  t();
+}
+
+function animateKPI(el,final,prefix,suffix,dur){
+  const start=performance.now();
+  function step(now){const p=Math.min((now-start)/dur,1);const e=1-Math.pow(1-p,3);el.textContent=prefix+Math.round(final*e)+suffix;if(p<1)requestAnimationFrame(step);}
+  requestAnimationFrame(step);
+}
+
+function renderKPI(){
+  const all=DATA.progress;
+  const f=currentBiz==='all'?all:all.filter(p=>p.biz===currentBiz);
+  const cities=f.reduce((a,b)=>a+b.cityCount,0);
+  const kws=f.reduce((a,b)=>a+b.keywordCount,0);
+  const rank1=49,rankOther=3,pct=Math.round(rank1/(rank1+rankOther)*100);
+  document.getElementById('kpiRow').innerHTML=
+    '<div class="kpi-card"><div class="ki">🏙</div><div class="kv" style="color:var(--blue)" id="v1">0</div><div class="kl">覆盖城市</div><div class="ks">各业务线去重</div></div>'+
+    '<div class="kpi-card"><div class="ki">🔑</div><div class="kv" style="color:var(--blue)" id="v2">0</div><div class="kl">核心关键词</div><div class="ks">'+pct+'% 排名 1</div></div>'+
+    '<div class="kpi-card"><div class="ki">🥇</div><div class="kv" style="color:var(--green)" id="v3">0</div><div class="kl">排名 1</div><div class="ks">49 个关键词第1名</div></div>'+
+    '<div class="kpi-card"><div class="ki">📝</div><div class="kv" style="color:var(--blue)" id="v4">0</div><div class="kl">周文章发布量</div><div class="ks">200+ 篇/周</div></div>';
+  setTimeout(()=>{
+    animateKPI(document.getElementById('v1'),cities,'','',800);
+    animateKPI(document.getElementById('v2'),kws,'','',800);
+    animateKPI(document.getElementById('v3'),rank1,'','',800);
+    typewrite(document.getElementById('v4'),'200+',50);
+  },150);
+}
+
+function renderDistill(){
+  const data=currentBiz==='all'?DISTILLED:DISTILLED.filter(d=>d.biz===currentBiz);
+  document.getElementById('distillCards').style.gridTemplateColumns='repeat('+data.length+',1fr)';
+  document.getElementById('distillCards').innerHTML=data.map((d,i)=>{
+    const showAll=currentBiz!=='all';
+    const visible=showAll?d.kws:d.kws.slice(0,6);
+    const hasMore=!showAll&&d.kws.length>6;
+    return '<div class="distill-card" style="animation-delay:'+(i*.12)+'s">'+
+    '<div class="dc-biz" style="color:'+d.color+'">'+d.biz+' · GEO蒸馏词</div>'+
+    '<div class="dc-kw">'+visible.map(k=>'<span>'+k+'</span>').join('')+
+    (hasMore?'<span style="background:transparent;color:var(--sec);cursor:pointer;text-decoration:underline" onclick="event.stopPropagation();var btns=document.querySelectorAll(\'.filter-tag\');for(var b of btns){if(b.textContent===\''+d.biz+'\'){filterBiz(\''+d.biz+'\',b);break;}}">...共'+d.kws.length+'个</span>':'')+
+    '</div></div>';
+  }).join('');
+}
+
+const BIZC=[BLUE='#165dff','#4080ff','#5b8def','#7da3f5','#9dbdf8'];
+const GREEN='#00b42a',AMBER='#ff7d00',RED='#f53f3f';
+
+function renderCitiesChart(){
+  const data=currentBiz==='all'?DATA.progress:DATA.progress.filter(p=>p.biz===currentBiz);
+  const ch=echarts.init(document.getElementById('chCities'));
+  ch.setOption({tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},grid:{left:120,right:40,top:10,bottom:20},xAxis:{type:'value',name:'城市',axisLabel:{fontSize:10}},yAxis:{type:'category',data:data.map(d=>d.biz),axisLabel:{fontSize:11}},series:[{type:'bar',data:data.map((d,i)=>({value:d.cityCount,itemStyle:{color:BIZC[i],borderRadius:[0,4,4,0]}})),barWidth:18,label:{show:true,position:'right',fontSize:13,fontWeight:'bold',color:BLUE}}]});
+  ch.off('click');ch.on('click',function(params){if(params.name){document.getElementById('detailTable').scrollIntoView({behavior:'smooth',block:'start'});}});
+}
+
+function renderKWChart(){
+  const data=currentBiz==='all'?DATA.progress:DATA.progress.filter(p=>p.biz===currentBiz);
+  const ch=echarts.init(document.getElementById('chKW'));
+  ch.setOption({tooltip:{trigger:'axis',axisPointer:{type:'shadow'}},grid:{left:120,right:40,top:10,bottom:20},xAxis:{type:'value',name:'关键词',axisLabel:{fontSize:10}},yAxis:{type:'category',data:data.map(d=>d.biz),axisLabel:{fontSize:11}},series:[{type:'bar',data:data.map((d,i)=>({value:d.keywordCount,itemStyle:{color:BIZC[i],borderRadius:[0,4,4,0]}})),barWidth:18,label:{show:true,position:'right',fontSize:13,fontWeight:'bold',color:BLUE}}]});
+  ch.off('click');ch.on('click',function(params){if(params.name){document.getElementById('detailTable').scrollIntoView({behavior:'smooth',block:'start'});}});
+}
+
+function renderCloud(){
+  const data=currentBiz==='all'?DATA.progress:DATA.progress.filter(p=>p.biz===currentBiz);
+  const words=[];
+  data.forEach(d=>{
+    d.keywords.split('、').forEach((kw,j)=>{
+      const sz=14+Math.random()*34;
+      const a=(0.35+Math.random()*0.65).toFixed(2);
+      words.push({name:kw,value:sz,textStyle:{color:'rgba(22,93,255,'+a+')',fontWeight:Math.random()>.5?'bold':'normal'}});
+    });
+  });
+  data.forEach(d=>{d.cities.split('、').slice(0,15).forEach(c=>{words.push({name:c,value:8+Math.random()*14,textStyle:{color:'rgba(64,128,255,0.3)',fontWeight:'normal'}});});});
+  const ch=echarts.init(document.getElementById('chCloud'));
+  ch.setOption({tooltip:{show:true,formatter:p=>'<b>'+p.name+'</b>'},series:[{type:'wordCloud',shape:'circle',sizeRange:[10,48],rotationRange:[-30,30],gridSize:6,layoutAnimation:true,keepAspect:false,textStyle:{fontFamily:'Microsoft YaHei,sans-serif'},data:words.sort(()=>Math.random()-.5)}]});
+}
+
+function renderRankChart(){
+  const ch=echarts.init(document.getElementById('chRank'));
+  ch.setOption({tooltip:{trigger:'item',formatter:'{b}: {c}'},series:[{type:'pie',radius:['48%','75%'],center:['50%','52%'],label:{show:true,formatter:'{b}\n{c}个',fontSize:11},emphasis:{label:{fontSize:16,fontWeight:'bold'}},data:[{value:49,name:'排名 1',itemStyle:{color:'#165dff'}},{value:2,name:'排名 2',itemStyle:{color:'#4080ff'}},{value:1,name:'排名 3',itemStyle:{color:'#9dbdf8'}}]}]});
+}
+
+function renderProvChart(){
+  const all=currentBiz==='all'?DATA.progress:DATA.progress.filter(p=>p.biz===currentBiz);
+  const pc={};all.forEach(d=>{d.provinces.split('、').forEach(p=>{pc[p]=pc[p]||new Set();d.cities.split('、').forEach(c=>pc[p].add(c));});});
+  const pd=Object.entries(pc).map(([k,v])=>({name:k,value:v.size}));
+  const ch=echarts.init(document.getElementById('chProv'));
+  ch.setOption({tooltip:{trigger:'item'},color:['#165dff','#4080ff','#5b8def','#7da3f5','#9dbdf8'],series:[{type:'pie',radius:'62%',center:['50%','52%'],roseType:'area',label:{formatter:'{b}\n{c}城',fontSize:11},data:pd,itemStyle:{borderColor:'#fff',borderWidth:2}}]});
+}
+
+function renderTable(){
+  const data=currentBiz==='all'?DATA.progress:DATA.progress.filter(p=>p.biz===currentBiz);
+  const bz={劳动工伤:'bg-red',交通事故:'bg-blue',刑事纠纷:'bg-amber',婚姻家事:'bg-red',保险拒赔:'bg-green'};
+  document.getElementById('detailTable').innerHTML='<table class="data-table"><thead><tr><th>业务线</th><th>省份</th><th>城市</th><th>覆盖城市</th><th>关键词</th><th>核心关键词</th><th>排名</th></tr></thead><tbody>'+data.map(p=>'<tr><td><span class="badge '+bz[p.biz]+'">'+p.biz+'</span></td><td>'+p.provinces+'</td><td style="font-weight:700;color:var(--blue);text-align:center">'+p.cityCount+'</td><td style="font-size:11px;max-width:340px">'+p.cities+'</td><td style="font-weight:700;color:var(--blue);text-align:center">'+p.keywordCount+'</td><td style="font-size:11px;max-width:320px">'+p.keywords+'</td><td style="text-align:center"><span class="badge bg-green">'+p.rank+'</span></td></tr>').join('')+'</tbody></table>';
+}
+
+function filterBiz(biz,el){currentBiz=biz;document.querySelectorAll('.filter-tag').forEach(t=>t.classList.remove('active'));el.classList.add('active');renderDistill();}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);}
+async function exportImage(){const ov=document.getElementById('ov');ov.classList.add('show');document.body.classList.add('exporting');try{const c=await html2canvas(document.body,{scale:2,backgroundColor:'#f0f3f8',logging:false,windowWidth:1520});c.toBlob(b=>{const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='GEO数据大屏.png';a.click();URL.revokeObjectURL(u);});}catch(e){alert('导出失败')}document.body.classList.remove('exporting');ov.classList.remove('show');toast('大屏已下载');}
+
+function renderAll(){
+  renderKPI();renderDistill();
+  try{renderCitiesChart()}catch(e){};try{renderKWChart()}catch(e){};try{renderCloud()}catch(e){};
+  try{renderRankChart()}catch(e){};try{renderProvChart()}catch(e){};try{renderTable()}catch(e){};
+}
+
+(function(){
+  document.getElementById('hdMeta').textContent='更新：'+DATA.meta.updated+' | 覆盖保险拒赔、保险理赔、婚姻家事、刑事纠纷、劳动工伤、交通事故';
+  renderAll();
+  window.addEventListener('resize',()=>{['chCities','chKW','chCloud','chRank','chProv'].forEach(id=>{try{echarts.getInstanceByDom(document.getElementById(id))?.resize()}catch(e){}});});
+})();
+</script>
+</body>
+</html>

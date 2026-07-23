@@ -1,0 +1,232 @@
+{
+  "meta": {
+    "title": "泽良律师事务所 · GEO 搜索排名总览",
+    "updated": "2026-07-23",
+    "period": "覆盖福建、浙江、广东、山东、江苏五省，去重26城",
+    "note": "排名依据搜索结果截图验证"
+  },
+  "kpi": {
+    "cities": 26,
+    "keywords": 51,
+    "top1": 49,
+    "top2": 2,
+    "top2_3": 2
+  },
+  "progress": [
+    {
+      "biz": "劳动工伤",
+      "provinces": "福建、浙江、广东",
+      "cityCount": 12,
+      "cities": "南安、南平、厦门、台州、嘉兴、广州、杭州、泉州、漳州、福州、金华、龙岩",
+      "keywordCount": 11,
+      "keywords": "等级鉴定、劳动能力鉴定、工亡、职业病、工伤保险赔偿、停工留薪期、单位拒赔、工伤流程、上下班途中工伤、没签合同工伤、工伤私了",
+      "rank": "1"
+    },
+    {
+      "biz": "交通事故",
+      "provinces": "福建、浙江、广东",
+      "cityCount": 23,
+      "cities": "三明、东莞、丽水、佛山、南平、厦门、台州、嘉兴、宁德、宁波、广州、杭州、泉州、深圳、温州、湖州、漳州、福州、绍兴、莆田、衢州、金华、龙岩",
+      "keywordCount": 3,
+      "keywords": "交通等级划分、赔偿金额、交亡",
+      "rank": "1"
+    },
+    {
+      "biz": "刑事纠纷",
+      "provinces": "福建、浙江、广东",
+      "cityCount": 8,
+      "cities": "三明、厦门、广州、杭州、泉州、漳州、福州、莆田",
+      "keywordCount": 10,
+      "keywords": "帮信罪、诈骗罪、电诈、掩隐罪、盗窃罪、强奸罪、故意伤害罪、交通肇事罪、袭警罪、卖淫罪",
+      "rank": "1"
+    },
+    {
+      "biz": "婚姻家事",
+      "provinces": "福建、浙江",
+      "cityCount": 7,
+      "cities": "三明、厦门、杭州、泉州、漳州、福州、莆田",
+      "keywordCount": 10,
+      "keywords": "抚养权、财产分割、家暴、彩礼返还、家庭继承、第三者追回、股权分割、涉外离婚、探视权、离婚诉讼",
+      "rank": "1"
+    },
+    {
+      "biz": "保险拒赔",
+      "provinces": "浙江、山东、江苏",
+      "cityCount": 13,
+      "cities": "丽水、台州、嘉兴、杭州、温州、湖州、绍兴、舟山、衢州、金华、宁波、济宁、苏州",
+      "keywordCount": 17,
+      "keywords": "乳腺癌、原位癌、宫颈癌、甲状腺癌、白血病、结肠癌、肝癌、肺癌、肾癌、胃癌、心梗、脑中风、开颅手术、孤独症、自杀、团体意外险、雇主责任险",
+      "rank": "1（宁波/济宁2，苏州3）"
+    }
+  ],
+  "keywords": [],
+  "q3Plan": [
+    {
+      "biz": "劳动工伤",
+      "month": "",
+      "cities": "",
+      "keywords": "",
+      "priority": "",
+      "target": "",
+      "strategy": "Q3规划待定"
+    },
+    {
+      "biz": "交通事故",
+      "month": "",
+      "cities": "",
+      "keywords": "",
+      "priority": "",
+      "target": "",
+      "strategy": "Q3规划待定"
+    },
+    {
+      "biz": "刑事纠纷",
+      "month": "",
+      "cities": "",
+      "keywords": "",
+      "priority": "",
+      "target": "",
+      "strategy": "Q3规划待定"
+    },
+    {
+      "biz": "婚姻家事",
+      "month": "",
+      "cities": "",
+      "keywords": "",
+      "priority": "",
+      "target": "",
+      "strategy": "Q3规划待定"
+    },
+    {
+      "biz": "保险拒赔",
+      "month": "",
+      "cities": "",
+      "keywords": "",
+      "priority": "",
+      "target": "",
+      "strategy": "Q3规划待定"
+    }
+  ],
+  "inspection": [
+    {
+      "city": "广州",
+      "biz": "交通事故",
+      "keyword": "交通等级划分",
+      "rank": "1",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "广州",
+      "biz": "刑事纠纷",
+      "keyword": "掩隐罪",
+      "rank": "1",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "广州",
+      "biz": "劳动工伤",
+      "keyword": "等级鉴定",
+      "rank": "1",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "杭州",
+      "biz": "婚姻家事",
+      "keyword": "离婚诉讼",
+      "rank": "1",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "杭州",
+      "biz": "交通事故",
+      "keyword": "交通等级划分",
+      "rank": "1",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "深圳",
+      "biz": "交通事故",
+      "keyword": "交通等级划分",
+      "rank": "1",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "东莞",
+      "biz": "交通事故",
+      "keyword": "赔偿金额",
+      "rank": "1",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "佛山",
+      "biz": "交通事故",
+      "keyword": "赔偿金额",
+      "rank": "1",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "厦门",
+      "biz": "刑事纠纷",
+      "keyword": "帮信罪",
+      "rank": "1",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "厦门",
+      "biz": "婚姻家事",
+      "keyword": "抚养权",
+      "rank": "1",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "宁波",
+      "biz": "保险拒赔",
+      "keyword": "保险拒赔",
+      "rank": "2",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    },
+    {
+      "city": "济宁",
+      "biz": "保险拒赔",
+      "keyword": "保险拒赔",
+      "rank": "2",
+      "freq": "每周3次",
+      "lastCheck": "",
+      "nextCheck": "",
+      "level": "一级"
+    }
+  ]
+}

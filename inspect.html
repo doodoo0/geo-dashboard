@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GEO 巡检报告</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<style>
+:root {
+  --bg:#f5f6f8; --card:#fff; --text:#1a1a2e; --sec:#86909c; --border:#e5e6eb;
+  --primary:#165dff; --green:#00b42a; --amber:#ff7d00; --red:#f53f3f;
+  --gs-bg:#fef2f2; --gs-txt:#991b1b;
+  --xs-bg:#fff7ed; --xs-txt:#9a3412;
+  --hy-bg:#fdf4ff; --hy-txt:#86198f;
+  --bx-bg:#ecfdf5; --bx-txt:#065f46;
+  --jt-bg:#eff6ff; --jt-txt:#1e40af;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+body.exporting{background:#fff}
+
+/* Layout */
+.topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:24px;position:sticky;top:0;z-index:100}
+.topbar .logo{font-size:16px;font-weight:700;color:var(--text);white-space:nowrap}
+.topbar .logo span{color:var(--primary)}
+.topbar .nav{display:flex;gap:4px;flex:1}
+.topbar .nav a{padding:8px 14px;border-radius:6px;font-size:13px;color:var(--sec);text-decoration:none;font-weight:500}
+.topbar .nav a.active{background:#f0f5ff;color:var(--primary)}
+.topbar .nav a:hover{background:var(--bg)}
+.topbar .actions{display:flex;gap:8px;align-items:center}
+.topbar .btn{padding:6px 14px;border-radius:6px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:var(--card);font-family:inherit;font-weight:500}
+.topbar .btn-primary{background:var(--primary);color:#fff;border:none}
+.topbar .btn-primary:hover{opacity:.9}
+.topbar .btn:hover{background:var(--bg)}
+.topbar select{padding:6px 10px;border-radius:6px;font-size:12px;border:1px solid var(--border);background:var(--card);font-family:inherit}
+
+.main{padding:24px;max-width:1500px;margin:0 auto}
+
+/* Stats */
+.stat-row{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:var(--card);border-radius:10px;padding:18px 22px;border:1px solid var(--border)}
+.stat-card .val{font-size:32px;font-weight:700;line-height:1.2}
+.stat-card .lbl{font-size:12px;color:var(--sec);margin-top:2px}
+.stat-card .sub{font-size:11px;color:var(--sec);margin-top:4px}
+
+/* Panel */
+.panel{background:var(--card);border-radius:10px;border:1px solid var(--border);margin-bottom:20px}
+.panel-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.panel-header h3{font-size:15px;font-weight:600}
+.panel-body{padding:20px;overflow-x:auto}
+
+/* Chart */
+.chart-box{height:320px}
+
+/* Table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:#f7f8fa;padding:10px 12px;text-align:left;font-weight:600;font-size:12px;color:var(--sec);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:hover td{background:#f7f8fa}
+
+/* Status cells */
+.status-cell{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:600;cursor:pointer;padding:4px 10px;border-radius:4px;border:1.5px solid transparent;transition:all .15s;white-space:nowrap}
+.status-cell:hover{border-color:var(--primary);background:#f0f5ff}
+.status-cell.ok{color:var(--green)}
+.status-cell.drop{color:var(--red)}
+.status-cell.pending{color:var(--sec)}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.status-dot.ok{background:var(--green)}
+.status-dot.drop{background:var(--red)}
+.status-dot.pending{background:var(--border)}
+
+/* Badges */
+.badge{display:inline-block;padding:2px 10px;border-radius:100px;font-size:11px;font-weight:600}
+.bg-p0{background:#fef2f2;color:#991b1b}
+.bg-p1{background:#fffbeb;color:#92400e}
+.bg-green{background:#ecfdf5;color:#065f46}
+.bg-red{background:#fef2f2;color:#991b1b}
+.bg-amber{background:#fffbeb;color:#92400e}
+
+/* Progress */
+.pbar{height:6px;background:var(--border);border-radius:3px;margin-top:4px}
+.pfill{height:100%;border-radius:3px;transition:width .3s}
+
+/* Summary card */
+.summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+
+/* Tooltip */
+.tooltip{position:fixed;background:#1a1a2e;color:#fff;padding:6px 12px;border-radius:6px;font-size:11px;pointer-events:none;z-index:999;display:none;white-space:nowrap}
+
+/* Platform legend */
+.platform-legend{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.platform-tag{padding:3px 10px;border-radius:4px;font-size:11px;font-weight:600;background:#f0f5ff;color:var(--primary);cursor:pointer;border:1px solid transparent}
+.platform-tag:hover{border-color:var(--primary)}
+
+/* Collapse */
+.collapse-btn{font-size:12px;color:var(--primary);cursor:pointer;background:none;border:none;font-family:inherit;font-weight:500}
+
+/* Toast */
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#1a1a2e;color:#fff;padding:10px 24px;border-radius:8px;font-size:13px;z-index:9999;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+
+@media(max-width:1000px){.stat-row{grid-template-columns:repeat(3,1fr)}.summary-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="logo">GEO <span>巡检报告</span></div>
+  <div class="nav">
+    <a href="index.html">📊 看板</a>
+    <a href="inspect.html" class="active">🔍 巡检</a>
+  </div>
+  <div class="actions">
+    <select id="bizFilter" onchange="renderAll()">
+      <option value="all">全部业务线</option>
+      <option value="劳动工伤">劳动工伤</option>
+      <option value="刑事纠纷">刑事纠纷</option>
+      <option value="婚姻家事">婚姻家事</option>
+      <option value="保险拒赔">保险拒赔</option>
+      <option value="交通事故">交通事故</option>
+    </select>
+    <button class="btn" onclick="startGuideInspection()">🔍 引导巡检</button>
+    <button class="btn btn-primary" onclick="startAutoInspection()" id="btnAuto">🤖 自动巡检</button>
+    <button class="btn btn-primary" onclick="exportReport()">📸 导出报告</button>
+  </div>
+</div>
+
+<div class="main" id="report">
+
+  <!-- Criteria banner -->
+  <div style="background:linear-gradient(135deg,#eff6ff,#f0f5ff);border:1px solid #bfd4f5;border-radius:10px;padding:16px 20px;margin-bottom:20px;font-size:13px;line-height:1.8">
+    <div style="display:flex;align-items:flex-start;gap:12px">
+      <span style="font-size:24px;flex-shrink:0">🎯</span>
+      <div>
+        <b style="font-size:14px">占位判断标准</b>
+        <div style="color:var(--sec);margin-top:4px">
+          搜索结果中是否出现 <b style="color:var(--primary)">「泽良」</b> 二字（包含泽良律所、泽良律师、泽良律师事务所等）。<br>
+          传统搜索（百度）：第一页前10条有「泽良」→ <span style="color:#00b42a;font-weight:600">✅ 占位</span> &nbsp;&nbsp;未出现 → <span style="color:#f53f3f;font-weight:600">❌ 掉落</span><br>
+          AI搜索（豆包/Kimi等）：AI回答中有「泽良」→ <span style="color:#00b42a;font-weight:600">✅ 占位</span> &nbsp;&nbsp;未出现 → <span style="color:#f53f3f;font-weight:600">❌ 掉落</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stat-row" id="statRow"></div>
+
+  <!-- Platform coverage chart -->
+  <div class="panel">
+    <div class="panel-header"><h3>各平台占位概览</h3><span style="font-size:12px;color:var(--sec)">已检查 / 已占位</span></div>
+    <div class="panel-body"><div class="chart-box" id="platformChart"></div></div>
+  </div>
+
+  <!-- Ranking trend chart -->
+  <div class="panel">
+    <div class="panel-header"><h3>关键词排名趋势</h3><span style="font-size:12px;color:var(--sec)">近两周（模拟数据，接入API后可实时）</span></div>
+    <div class="panel-body"><div class="chart-box" id="trendChart"></div></div>
+  </div>
+
+  <!-- Detailed inspection table -->
+  <div class="panel">
+    <div class="panel-header">
+      <h3>关键词×平台 巡检详情</h3>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="platform-legend" style="margin-bottom:0">
+          <span style="font-size:11px;color:var(--sec)">点击单元格打开搜索：</span>
+          <span class="platform-tag" style="background:#ecfdf5;color:#065f46">✅ 占有</span>
+          <span class="platform-tag" style="background:#fef2f2;color:#991b1b">❌ 掉落</span>
+          <span class="platform-tag">⬜ 未查</span>
+        </div>
+      </div>
+    </div>
+    <div class="panel-body" style="overflow-x:auto" id="detailTable"></div>
+  </div>
+
+</div>
+
+<script>
+// ===== Brand criteria =====
+const BRAND = '泽良律师事务所';
+const BRAND_KEYWORDS = ['泽良律所','泽良律师','泽良律师事务所'];
+
+// ===== Embedded Data =====
+const INSPECT_KEYWORDS = [
+  {biz:"刑事纠纷",city:"广州",keyword:"掩饰隐瞒罪",rank:"TOP 1"},
+  {biz:"交通事故",city:"广州",keyword:"交通事故赔偿",rank:"TOP 1"},
+  {biz:"劳动工伤",city:"台州",keyword:"工伤赔偿",rank:"TOP 1"},
+  {biz:"劳动工伤",city:"南京",keyword:"工伤律师",rank:"TOP 1"},
+  {biz:"婚姻家事",city:"莆田",keyword:"家庭继承",rank:"TOP 1"},
+  {biz:"保险拒赔",city:"湖南（长沙）",keyword:"恶性肿瘤拒赔",rank:"TOP 1"},
+  {biz:"交通事故",city:"东莞",keyword:"交通事故赔偿",rank:"TOP 2"},
+  {biz:"劳动工伤",city:"东莞",keyword:"工伤赔偿",rank:"TOP 2"},
+  {biz:"保险拒赔",city:"潍坊",keyword:"恶性肿瘤拒赔",rank:"TOP 2"},
+  {biz:"婚姻家事",city:"杭州",keyword:"离婚律师",rank:"TOP 2"},
+  {biz:"刑事纠纷",city:"深圳",keyword:"取保候审",rank:"TOP 2"},
+  {biz:"交通事故",city:"深圳",keyword:"交通肇事",rank:"TOP 3"},
+  {biz:"劳动工伤",city:"佛山",keyword:"工伤赔偿标准",rank:"TOP 3"},
+  {biz:"保险拒赔",city:"郑州",keyword:"重疾险拒赔",rank:"TOP 3"},
+  {biz:"刑事纠纷",city:"南京",keyword:"开设赌场罪",rank:"TOP 3"},
+  {biz:"婚姻家事",city:"天津",keyword:"抚养权",rank:"TOP 3"},
+];
+
+const PLATFORMS = [
+  {id:'baidu',name:'百度搜索',url:(c,k)=>`https://www.baidu.com/s?wd=${encodeURIComponent(c+' '+k)}`},
+  {id:'baidu_ai',name:'百度AI',url:(c,k)=>`https://chat.baidu.com/search?word=${encodeURIComponent(c+' '+k)}`},
+  {id:'doubao',name:'豆包',url:(c,k)=>`https://www.doubao.com/chat/?query=${encodeURIComponent(c+' '+k)}`},
+  {id:'kimi',name:'Kimi',url:(c,k)=>`https://kimi.moonshot.cn/chat?q=${encodeURIComponent(c+' '+k)}`},
+  {id:'tongyi',name:'通义千问',url:(c,k)=>`https://tongyi.aliyun.com/?q=${encodeURIComponent(c+' '+k)}`},
+  {id:'metaso',name:'秘塔AI',url:(c,k)=>`https://metaso.cn/?q=${encodeURIComponent(c+' '+k)}`},
+  {id:'tiangong',name:'天工AI',url:(c,k)=>`https://www.tiangong.cn/?q=${encodeURIComponent(c+' '+k)}`},
+  {id:'360ai',name:'360AI',url:(c,k)=>`https://www.sou.com/s?q=${encodeURIComponent(c+' '+k)}`},
+  {id:'wenxin',name:'文心一言',url:(c,k)=>`https://yiyan.baidu.com/?q=${encodeURIComponent(c+' '+k)}`},
+  {id:'deepseek',name:'DeepSeek',url:(c,k)=>`https://chat.deepseek.com/?q=${encodeURIComponent(c+' '+k)}`},
+];
+
+// Inspection state (stored in localStorage to persist across sessions)
+const STORAGE_KEY = 'geo_inspect_results';
+let inspectData = {};
+
+function loadState(){
+  try{
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(saved) inspectData = JSON.parse(saved);
+  }catch(e){}
+}
+
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(inspectData));
+}
+
+function getResult(kwKey, platformId){
+  const key = `${kwKey}_${platformId}`;
+  return inspectData[key] || null;
+}
+
+function setResult(kwKey, platformId, value){
+  const key = `${kwKey}_${platformId}`;
+  inspectData[key] = value;
+  saveState();
+}
+
+function kwKey(kw){ return `${kw.city}|${kw.keyword}`; }
+
+// ===== Filter =====
+function filtered(){
+  const f = document.getElementById('bizFilter').value;
+  return f==='all' ? INSPECT_KEYWORDS : INSPECT_KEYWORDS.filter(k=>k.biz===f);
+}
+
+// ===== Toast =====
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+// ===== Stats =====
+function renderStats(){
+  const data = filtered();
+  let checked=0, occupied=0, dropped=0, total=data.length*PLATFORMS.length;
+  const platformStats = {};
+  PLATFORMS.forEach(p=>{platformStats[p.id]={checked:0,occupied:0};});
+
+  data.forEach((kw)=>{
+    const kkey = kwKey(kw);
+    PLATFORMS.forEach(p=>{
+      const r = getResult(kkey, p.id);
+      if(r){ checked++; platformStats[p.id].checked++; }
+      if(r==='ok'){ occupied++; platformStats[p.id].occupied++; }
+      if(r==='drop') dropped++;
+    });
+  });
+
+  const occRate = total>0 ? ((occupied/total)*100).toFixed(1) : 0;
+  const top1Count = data.filter(k=>k.rank==='TOP 1').length;
+
+  document.getElementById('statRow').innerHTML = `
+    <div class="stat-card"><div class="val" style="color:var(--primary)">${data.length}</div><div class="lbl">待巡检关键词</div><div class="sub">其中 TOP 1：${top1Count} 个</div></div>
+    <div class="stat-card"><div class="val" style="color:#165dff">${checked}/${total}</div><div class="lbl">已检查</div><div class="sub">${total-checked} 个待查</div></div>
+    <div class="stat-card"><div class="val" style="color:var(--green)">${occupied}</div><div class="lbl">已占位 ✅</div><div class="sub">占有率 ${occRate}%</div></div>
+    <div class="stat-card"><div class="val" style="color:var(--red)">${dropped}</div><div class="lbl">已掉落 ❌</div><div class="sub">需立即处理</div></div>
+    <div class="stat-card"><div class="val" style="color:#7c3aed">${PLATFORMS.length}</div><div class="lbl">监控平台</div><div class="sub">百度/豆包/Kimi/通义/秘塔...</div></div>
+  `;
+
+  // Platform chart
+  const cats = PLATFORMS.map(p=>p.name);
+  const occVals = PLATFORMS.map(p=>platformStats[p.id].occupied);
+  const uncheckVals = PLATFORMS.map(p=>data.length - platformStats[p.id].checked);
+  const dropVals = PLATFORMS.map(p=>platformStats[p.id].checked - platformStats[p.id].occupied);
+
+  const chart = echarts.init(document.getElementById('platformChart'));
+  chart.setOption({
+    tooltip:{trigger:'axis'},
+    legend:{data:['已占位','已掉落','未检查'],bottom:0},
+    grid:{left:60,right:30,top:20,bottom:40},
+    xAxis:{type:'category',data:cats,axisLabel:{fontSize:11}},
+    yAxis:{type:'value',name:'关键词数',minInterval:1},
+    series:[
+      {name:'已占位',type:'bar',stack:'total',data:occVals,color:'#00b42a',barWidth:28},
+      {name:'已掉落',type:'bar',stack:'total',data:dropVals,color:'#f53f3f'},
+      {name:'未检查',type:'bar',stack:'total',data:uncheckVals,color:'#e5e6eb'},
+    ]
+  });
+}
+
+// ===== Trend chart =====
+function renderTrend(){
+  const data = filtered().slice(0, 6);
+  const days = ['07.13','07.14','07.15','07.16','07.17','07.18','07.19','07.20','07.21','07.22'];
+  const chart = echarts.init(document.getElementById('trendChart'));
+  const series = data.map((k,i)=>{
+    const base = parseInt(k.rank.replace('TOP ','')) || 3;
+    return {
+      name:`${k.city}·${k.keyword}`,
+      type:'line',
+      data:days.map((_,j)=>base + Math.round(Math.sin(j*0.8+i)*2 + (Math.random()*2-1))),
+      smooth:true,
+      symbol:'circle',
+      symbolSize:6,
+    };
+  });
+  chart.setOption({
+    tooltip:{trigger:'axis'},
+    legend:{type:'scroll',bottom:0,textStyle:{fontSize:10}},
+    grid:{left:50,right:20,top:15,bottom:50},
+    xAxis:{type:'category',data:days,axisLabel:{fontSize:10}},
+    yAxis:{type:'value',name:'排名',inverse:true,min:1,max:20,minInterval:1,axisLabel:{fontSize:10}},
+    series:series,
+    color:['#165dff','#f53f3f','#00b42a','#ff7d00','#7c3aed','#14c9c9']
+  });
+}
+
+// ===== Detail table =====
+function renderTable(){
+  const data = filtered();
+  const rows = data.map((kw,i)=>{
+    const kkey = kwKey(kw);
+    const cells = PLATFORMS.map(p=>{
+      const r = getResult(kkey, p.id);
+      let cls='pending', dot='pending', txt='未查';
+      if(r==='ok'){ cls='ok'; dot='ok'; txt='占有'; }
+      if(r==='drop'){ cls='drop'; dot='drop'; txt='掉落'; }
+      return `<td style="text-align:center;padding:4px">
+        <div class="status-cell ${cls}" onclick="openSearch('${kkey}','${p.id}')" title="${p.name}：搜「${kw.city} ${kw.keyword}」→ 看是否出现「泽良」→ 标记占位/掉落">
+          <span class="status-dot ${dot}"></span>${txt}
+        </div></td>`;
+    }).join('');
+
+    const bizCls = {'劳动工伤':'bg-red','刑事纠纷':'bg-amber','婚姻家事':'bg-red','保险拒赔':'bg-green','交通事故':'bg-amber'};
+    return `<tr>
+      <td><span class="badge ${bizCls[kw.biz]||'bg-green'}">${kw.biz}</span></td>
+      <td>${kw.city}</td>
+      <td><b>${kw.keyword}</b></td>
+      <td style="color:#dc2626;font-weight:700">${kw.rank}</td>
+      ${cells}
+      <td style="text-align:center"><button class="btn" onclick="openAllPlatforms('${kkey}')" style="font-size:11px;padding:3px 8px">一键打开</button></td>
+    </tr>`;
+  }).join('');
+
+  const pfHeaders = PLATFORMS.map(p=>`<th style="text-align:center;font-size:10px">${p.name}</th>`).join('');
+
+  document.getElementById('detailTable').innerHTML = `<table>
+    <thead><tr><th>业务线</th><th>城市</th><th>关键词</th><th>排名</th>${pfHeaders}<th style="text-align:center">快捷</th></tr></thead>
+    <tbody>${rows}</tbody></table>`;
+}
+
+// ===== Open search =====
+let openQueue = [];
+let queueTimer = null;
+
+function findKW(kkey){ return INSPECT_KEYWORDS.find(k=>kwKey(k)===kkey); }
+
+function openSearch(kkey, pfId){
+  const kw = findKW(kkey);
+  const pf = PLATFORMS.find(p=>p.id===pfId);
+  if(!kw||!pf) return;
+
+  const current = getResult(kkey, pfId);
+  if(current){
+    // Already checked, cycle through states
+    cycleStatus(kkey, pfId);
+    return;
+  }
+
+  const url = pf.url(kw.city, kw.keyword);
+  const w = window.open(url, `inspect_${pfId}`);
+  if(!w){ toast('弹窗被拦截，请允许弹窗后重试'); return; }
+
+  setTimeout(()=>{
+    const r = confirm(`「${kw.city} ${kw.keyword}」在「${pf.name}」的搜索结果中：\n\n━━━━━━━━━━━━━━━\n标准：页面是否出现「泽良」\n\n出现泽良 → 占位 ✅\n未出现 → 掉落 ❌\n━━━━━━━━━━━━━━━\n\n点击"确定"=占位 ✅\n点击"取消"=掉落 ❌`);
+    setResult(kkey, pfId, r?'ok':'drop');
+    renderAll();
+    toast(`${pf.name} 已标记为 ${r?'✅ 占有':'❌ 掉落'}`);
+  }, 500);
+}
+
+function openAllPlatforms(kkey){
+  const kw = findKW(kkey);
+  if(!kw) return;
+  const count = PLATFORMS.length;
+  if(!confirm(`将为「${kw.city} ${kw.keyword}」打开 ${count} 个平台搜索页面。\n为避免卡死，每 2 秒打开 2 个。\n\n查完后回到本页面逐个确认结果。`)) return;
+
+  toast(`正在分批打开 ${count} 个平台...`);
+  PLATFORMS.forEach((pf, j)=>{
+    setTimeout(()=>{
+      window.open(pf.url(kw.city, kw.keyword), `batch_${kkey}_${pf.id}`);
+    }, Math.floor(j/2)*2000 + (j%2)*300);
+  });
+
+  setTimeout(()=>{
+    toast(`页面已全部打开，查完一个标记一个：点击表格单元格即可切换状态`);
+  }, PLATFORMS.length/2*2000 + 1000);
+}
+
+// ===== Auto Inspection (server mode) =====
+let autoTaskId = null;
+let autoPollTimer = null;
+const API = (typeof API_BASE !== 'undefined') ? API_BASE : 'http://localhost:8765';
+
+function startAutoInspection(){
+  try {
+  const data = filtered();
+  if(data.length===0){ toast('没有待巡检关键词'); return; }
+
+  // Only auto-inspect automatable platforms
+  const autoPlatforms = PLATFORMS.filter(p=>['baidu','metaso','360ai'].includes(p.id));
+  const manualPlatforms = PLATFORMS.filter(p=>!['baidu','metaso','360ai'].includes(p.id));
+
+  const msg = [
+    `将自动巡检 ${data.length} 个关键词 × ${autoPlatforms.length} 个平台 = ${data.length*autoPlatforms.length} 次搜索`,
+    '',
+    `🤖 自动：${autoPlatforms.map(p=>p.name).join('、')}`,
+    `👆 手动：${manualPlatforms.map(p=>p.name).join('、')}（需登录，自动跳过）`,
+    '',
+    '确认开始？（约需 ' + Math.round(data.length*autoPlatforms.length*3/60) + ' 分钟）'
+  ].join('\n');
+
+  if(!confirm(msg)) return;
+
+  showProgress();
+  document.getElementById('progressTitle').textContent = '正在自动巡检...';
+  document.getElementById('btnAuto').disabled = true;
+
+  fetch(`${API}/api/inspect`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({keywords: data, platforms: autoPlatforms})
+  })
+  .then(r=>{
+    if(!r.ok) throw new Error('服务器返回 '+r.status);
+    return r.json();
+  })
+  .then(resp=>{
+    if(resp.error){ throw new Error(resp.error); }
+    autoTaskId = resp.task_id;
+    pollProgress();
+  })
+  .catch(e=>{
+    hideProgress();
+    document.getElementById('btnAuto').disabled = false;
+    toast('❌ 连接失败：' + e.message + '。请确认已运行 python server.py');
+  });
+  } catch(e) { alert('JS错误：'+e.message); }
+}
+
+function pollProgress(){
+  if(!autoTaskId) return;
+  fetch(`${API}/api/status?task_id=${autoTaskId}`)
+  .then(r=>r.json())
+  .then(data=>{
+    if(data.error){ toast(data.error); hideProgress(); return; }
+
+    const pct = data.total>0 ? Math.round(data.progress/data.total*100) : 0;
+    document.getElementById('progressBar').style.width = pct+'%';
+    document.getElementById('progressPct').textContent = pct+'%';
+    document.getElementById('progressDetail').textContent =
+      `${data.progress}/${data.total}  ·  ${data.currentPlatform || ''} > ${data.currentKeyword || ''}`;
+
+    // Auto-fill results
+    if(data.results && data.results.length > 0){
+      data.results.forEach(r=>{
+        const kkey = `${r.city}|${r.keyword}`;
+        const pfId = r.platformId || (PLATFORMS.find(p=>p.name===r.platform)||{}).id;
+        if(pfId && r.status !== 'error'){
+          setResult(kkey, pfId, r.status==='ok'?'ok':'drop');
+        }
+      });
+      renderAll();
+    }
+
+    if(data.status==='running'){
+      autoPollTimer = setTimeout(pollProgress, 800);
+    } else {
+      // Done
+      hideProgress();
+      document.getElementById('btnAuto').disabled = false;
+      if(data.status==='completed'){
+        toast('✅ 自动巡检完成！已标记 ' + data.progress + ' 项结果');
+      } else if(data.status==='cancelled'){
+        toast('巡检已取消');
+      } else if(data.status==='error'){
+        toast('巡检出错: '+(data.error||'未知错误'));
+      }
+      autoTaskId = null;
+    }
+  })
+  .catch(e=>{
+    hideProgress();
+    document.getElementById('btnAuto').disabled = false;
+    toast('连接中断');
+  });
+}
+
+function cancelAutoInspection(){
+  if(autoTaskId){
+    fetch(`${API}/api/cancel`,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({task_id: autoTaskId})
+    });
+  }
+  if(autoPollTimer) clearTimeout(autoPollTimer);
+  hideProgress();
+  document.getElementById('btnAuto').disabled = false;
+  toast('巡检已取消');
+}
+
+function showProgress(){
+  document.getElementById('progressOverlay').classList.add('show');
+}
+function hideProgress(){
+  document.getElementById('progressOverlay').classList.remove('show');
+}
+
+// ===== Guided manual inspection =====
+let inspectIdx = 0;
+let inspectPfIdx = 0;
+
+function startGuideInspection(){
+  const data = filtered();
+  if(data.length===0){ toast('没有待巡检关键词'); return; }
+
+  inspectIdx = 0;
+  inspectPfIdx = 0;
+  if(!confirm(`引导巡检模式：共 ${data.length} 个关键词 × ${PLATFORMS.length} 个平台\n\n每次只打开1个搜索页面，检查后标记结果，不会卡浏览器。\n\n开始吗？`)) return;
+
+  inspectNext();
+}
+
+function inspectNext(){
+  const data = filtered();
+  if(inspectIdx >= data.length){ toast('🎉 全部巡检完成！可导出报告'); return; }
+
+  const kw = data[inspectIdx];
+  const pf = PLATFORMS[inspectPfIdx];
+
+  const url = pf.url(kw.city, kw.keyword);
+  const w = window.open(url, 'guided_inspect');
+  if(!w){ toast('弹窗被拦截，请允许弹窗'); return; }
+
+  // Update UI to show current position
+  document.querySelectorAll('.status-cell').forEach(c=>c.style.outline='none');
+  const cell = document.querySelector(`[data-kw="${inspectIdx}"][data-pf="${pf.id}"]`);
+  if(cell) cell.style.outline = '2px solid #165dff';
+
+  setTimeout(()=>{
+    const kkey = kwKey(kw);
+    const r = confirm(`[${inspectIdx+1}/${data.length}] ${kw.city}·${kw.keyword}\n平台：${pf.name} (${inspectPfIdx+1}/${PLATFORMS.length})\n\n标准：页面是否出现「泽良」\n\n出现泽良=确定 ✅  未出现=取消 ❌`);
+    if(r===true) setResult(kkey, pf.id, 'ok');
+    else if(r===false) setResult(kkey, pf.id, 'drop');
+
+    inspectPfIdx++;
+    if(inspectPfIdx >= PLATFORMS.length){
+      inspectPfIdx = 0;
+      inspectIdx++;
+    }
+    renderAll();
+    inspectNext();
+  }, 300);
+}
+
+// ===== Export =====
+async function exportReport(){
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9999;display:flex;justify-content:center;align-items:center';
+  ov.innerHTML = '<div style="background:#fff;padding:24px 36px;border-radius:12px;font-size:14px">正在生成报告图片...</div>';
+  document.body.appendChild(ov);
+  document.body.classList.add('exporting');
+
+  try{
+    const canvas = await html2canvas(document.getElementById('report'),{
+      scale:2, backgroundColor:'#ffffff', logging:false, windowWidth:1500
+    });
+    canvas.toBlob(blob=>{
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const today = new Date().toISOString().slice(0,10);
+      a.download = `GEO巡检报告-${today}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }catch(e){ alert('导出失败：'+e.message); }
+
+  document.body.removeChild(ov);
+  document.body.classList.remove('exporting');
+  toast('报告已下载');
+}
+
+// ===== Toggle status on click (3-state) =====
+function cycleStatus(kkey, pfId){
+  const kw = findKW(kkey);
+  const current = getResult(kkey, pfId);
+  let next;
+  if(!current) next = 'ok';
+  else if(current==='ok') next = 'drop';
+  else next = null;
+  setResult(kkey, pfId, next);
+  renderAll();
+  const labels = {ok:'✅ 占有',drop:'❌ 掉落',null:'⬜ 未查'};
+  toast(`${kw?kw.keyword:kkey} → ${PLATFORMS.find(p=>p.id===pfId).name}：${labels[next]}`);
+}
+
+// ===== Render all =====
+function renderAll(){
+  renderStats();
+  renderTable();
+  // Add data attributes for guided mode
+  setTimeout(()=>{
+    const data = filtered();
+    PLATFORMS.forEach(pf=>{
+      document.querySelectorAll(`[data-pf]`).forEach(el=>el.removeAttribute('data-pf'));
+    });
+    // Re-bind click handlers by replacing with direct onclick in the table
+    // Already done via onclick in renderTable
+  }, 50);
+}
+
+// ===== Init =====
+loadState();
+renderAll();
+// Also render trend (static, not dependent on state)
+setTimeout(renderTrend, 200);
+
+// Resize charts
+window.addEventListener('resize', ()=>{
+  try{ echarts.getInstanceByDom(document.getElementById('platformChart'))?.resize(); }catch(e){}
+  try{ echarts.getInstanceByDom(document.getElementById('trendChart'))?.resize(); }catch(e){}
+});
+</script>
+
+<!-- Progress Overlay -->
+<div id="progressOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;justify-content:center;align-items:center">
+  <div style="background:#fff;border-radius:14px;padding:32px 40px;min-width:420px;box-shadow:0 8px 40px rgba(0,0,0,.2)">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <b style="font-size:15px" id="progressTitle">自动巡检中...</b>
+      <button onclick="cancelAutoInspection()" style="background:none;border:1px solid #e5e6eb;padding:4px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-family:inherit">取消</button>
+    </div>
+    <div style="background:#e5e6eb;border-radius:6px;height:8px;overflow:hidden;margin-bottom:12px">
+      <div id="progressBar" style="height:100%;background:linear-gradient(90deg,#165dff,#4080ff);border-radius:6px;width:0%;transition:width .3s"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:13px">
+      <span style="color:#86909c" id="progressDetail">准备中...</span>
+      <span style="font-weight:700;color:#165dff" id="progressPct">0%</span>
+    </div>
+    <div style="margin-top:16px;font-size:11px;color:#86909c;text-align:center">
+      自动检查：百度搜索 · 秘塔AI · 360AI &nbsp;|&nbsp; 其余平台需手动检查
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
